@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CU-iHouse Reservation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{
+      --bg:#fff8fb;--card:#ffffff;--ink:#201a1d;--muted:#746a70;
+      --line:#eee2e8;--pink:#f3a8bf;--pink2:#ffe7ef;--rose:#cc6688;
+      --rose2:#9f4268;--gold:#caa75c;--gold2:#fff1c9;--gray:#f6f4f5;
+      --green:#2f9e68;--red:#d84f63;--blue:#4f73d9;
+      --shadow:0 24px 70px rgba(123,55,79,.14);--soft:0 12px 28px rgba(32,26,29,.07);
+      --r:28px;--r2:18px;
+    }
+    *{box-sizing:border-box}html{scroll-behavior:smooth}
+    body{margin:0;font-family:Inter,"Noto Sans Thai",system-ui,sans-serif;color:var(--ink);min-height:100vh;
+      background:radial-gradient(circle at 10% -10%,rgba(243,168,191,.72),transparent 34%),
+                 radial-gradient(circle at 92% 0%,rgba(255,241,201,.9),transparent 30%),
+                 linear-gradient(135deg,#fffafd,#f7f5f6 50%,#fff)}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}
+    /* ── Login ── */
+    .login{min-height:100vh;display:grid;place-items:center;padding:28px}
+    .login-shell{width:min(1080px,100%);display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretch}
+    .login-hero,.login-card,.card{background:rgba(255,255,255,.78);border:1px solid rgba(238,226,232,.9);box-shadow:var(--shadow);backdrop-filter:blur(22px);border-radius:var(--r)}
+    .login-hero{padding:44px;position:relative;overflow:hidden;min-height:590px;display:flex;flex-direction:column;justify-content:space-between}
+    .login-hero:after{content:"";position:absolute;width:300px;height:300px;border-radius:999px;background:rgba(243,168,191,.22);right:-100px;top:-90px}
+    .login-card{padding:32px;overflow-y:auto;max-height:100vh}
+    .badge{display:inline-flex;width:max-content;gap:8px;align-items:center;padding:9px 13px;border-radius:999px;background:rgba(255,255,255,.75);border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--rose2);text-transform:uppercase;letter-spacing:.04em}
+    h1{font-size:clamp(42px,6vw,74px);letter-spacing:-.075em;line-height:.92;margin:22px 0 14px}
+    h2{font-size:30px;letter-spacing:-.05em;margin:0}h3{font-size:20px;letter-spacing:-.04em;margin:0}
+    p{color:var(--muted);line-height:1.75}
+    .feature-stack{display:grid;gap:12px;margin-top:28px}
+    .feature{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:20px;background:rgba(255,255,255,.58);border:1px solid rgba(238,226,232,.75)}
+    .feature b{display:block;margin-bottom:3px}.feature span{font-size:13px;color:var(--muted);line-height:1.55}
+    .dot{width:34px;height:34px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pink2),var(--gold2))}
+    .brand{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+    .logo{width:52px;height:52px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pink),var(--gold2));box-shadow:var(--soft);font-size:25px}
+    .brand strong{display:block;font-size:19px;letter-spacing:-.04em}.brand small{color:var(--muted)}
+    .role-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+    .role{border:1px solid var(--line);border-radius:18px;padding:14px;background:#fff;color:var(--muted);font-weight:800}
+    .role.active{background:linear-gradient(135deg,var(--pink2),var(--gold2));border-color:#ffd3e0;color:var(--rose2)}
+    /* ── Fields ── */
+    .field{display:grid;gap:8px;margin-bottom:14px}
+    .field label{font-size:12px;font-weight:800;color:#51474d;letter-spacing:.02em}
+    .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:16px;padding:13px 14px;outline:0;transition:.18s}
+    .field textarea{min-height:90px;resize:vertical}
+    .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(243,168,191,.18)}
+    .field input[readonly]{background:#f9f5f7;color:var(--muted)}
+    .field input.err{border-color:var(--red)}
+    /* ── Buttons ── */
+    .btn{border:0;border-radius:16px;padding:13px 16px;font-weight:900;transition:.18s}
+    .btn:hover:not(:disabled){transform:translateY(-2px)}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .primary{background:linear-gradient(135deg,var(--rose),var(--rose2));color:#fff;box-shadow:0 14px 26px rgba(204,102,136,.25)}
+    .secondary{background:#fff;color:var(--rose2);border:1px solid var(--line)}
+    .gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#604613}
+    .ghost{background:transparent;color:var(--muted)}
+    .full{width:100%}.hint{font-size:13px;color:var(--muted);margin-top:10px}
+    /* ── Auth messages ── */
+    .auth-err{display:none;background:#fff0f3;color:var(--red);border:1px solid #ffd3dc;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;margin-bottom:12px;line-height:1.5}
+    .auth-ok{display:none;background:#ecfdf3;color:var(--green);border:1px solid #cfefda;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;margin-bottom:12px;line-height:1.5}
+    .auth-err.show,.auth-ok.show{display:block}
+
+    /* ── App shell ── */
+    .app{display:none;grid-template-columns:286px minmax(0,1fr);min-height:100vh}
+    .sidebar{position:sticky;top:0;height:100vh;padding:24px 18px;background:rgba(255,255,255,.75);border-right:1px solid var(--line);backdrop-filter:blur(24px);display:flex;flex-direction:column;gap:18px;overflow-y:auto}
+    .profile{padding:16px;border-radius:22px;background:linear-gradient(135deg,#fff,var(--pink2));border:1px solid var(--line)}
+    .profile b{display:block}.profile small{color:var(--muted)}
+    .nav{display:grid;gap:8px}
+    .nav button{border:0;background:transparent;border-radius:16px;padding:13px;text-align:left;font-weight:850;color:#5c5358;display:flex;gap:10px;align-items:center;position:relative}
+    .nav button:hover,.nav button.active{background:linear-gradient(135deg,var(--pink2),rgba(255,241,201,.72));color:var(--rose2);transform:translateX(3px)}
+    .side-bottom{margin-top:auto;display:grid;gap:10px}
+    .main{padding:28px;max-width:1500px;width:100%;margin:0 auto}
+    .topbar{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:20px}
+    .topbar-title h2{margin:5px 0 3px}.topbar-title p{margin:0}
+    .section{display:none;animation:fade .2s ease}.section.active{display:block}
+    @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    /* ── Dashboard ── */
+    .hero{display:grid;grid-template-columns:1.35fr .85fr;gap:18px;margin-bottom:18px}
+    .hero-card{padding:30px;border-radius:var(--r);background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(255,248,251,.88));border:1px solid rgba(255,255,255,.8);box-shadow:var(--shadow)}
+    .hero-card h1{font-size:clamp(34px,4vw,58px)}
+    .quick{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+    .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .stat{padding:20px;border-radius:24px;background:rgba(255,255,255,.82);border:1px solid var(--line);box-shadow:var(--soft)}
+    .stat span{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+    .stat strong{display:block;font-size:32px;letter-spacing:-.06em;margin-top:7px}
+    /* ── Layout helpers ── */
+    .grid2{display:grid;grid-template-columns:minmax(350px,.86fr) minmax(0,1.14fr);gap:18px;align-items:start}
+    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .card{box-shadow:var(--soft);overflow:hidden;margin-bottom:18px}
+    .card-head{padding:21px 23px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .card-head p{margin:5px 0 0;font-size:13px}.card-body{padding:23px}
+    .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.field.wide{grid-column:1/-1}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+    .toolbar input,.toolbar select{max-width:270px}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:19px;background:#fff}
+    table{width:100%;border-collapse:collapse;background:#fff}
+    th,td{padding:14px 15px;text-align:left;border-bottom:1px solid #f2e9ee;font-size:13px;vertical-align:middle}
+    th{background:linear-gradient(#fff9fc,#fff);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:900}
+    tr:hover td{background:#fffafd}
+    /* ── Pills ── */
+    .pill{display:inline-flex;align-items:center;padding:7px 10px;border-radius:999px;font-size:12px;font-weight:850;border:1px solid transparent;white-space:nowrap}
+    .pending{background:#fff8e7;color:#91640f;border-color:#f6dfac}
+    .pending-review{background:#fdf3ff;color:#7b3fa0;border-color:#e8c9f5}
+    .approved,.verified,.completed,.active{background:#f0f4ff;color:#4055a8;border-color:#c8d2f5}
+    .available{background:#e8f4fd;color:#1a6fa8;border-color:#b8d9f0}
+    .rejected,.cancelled,.inactive,.suspended{background:#fff0f3;color:#b93146;border-color:#ffd3dc}
+    .reserved,.occupied{background:#eef4ff;color:#315fb2;border-color:#d8e4ff}
+    .maintenance{background:#fff5e2;color:#7b561a;border-color:#f2deb0}
+    .mini{border:1px solid var(--line);background:#fff;color:#5c5358;border-radius:999px;padding:8px 10px;font-size:12px;font-weight:850}
+    .mini:hover{color:var(--rose2);border-color:var(--pink)}
+    .empty{padding:24px;text-align:center;color:var(--muted);background:#fffafd;border:1px dashed #ffd6e2;border-radius:18px}
+    .bars{display:grid;gap:12px}
+    .bar-meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:850}
+    .track{height:10px;background:#f2edf0;border-radius:999px;overflow:hidden}
+    .fill{height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));border-radius:999px}
+    /* ── Notifications ── */
+    .notif-item{padding:16px;border-radius:18px;border:1px solid var(--line);background:#fff;margin-bottom:10px;display:flex;gap:14px;align-items:flex-start}
+    .notif-item.unread{background:linear-gradient(135deg,var(--pink2),rgba(255,255,255,.5));border-color:#ffd3e0}
+    .notif-icon{width:38px;height:38px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pink2),var(--gold2));font-size:18px;flex-shrink:0}
+    .notif-body b{display:block;font-size:14px;margin-bottom:3px}.notif-body small{color:var(--muted);font-size:12px}
+    /* ── Info box ── */
+    .info-box{padding:16px;border-radius:16px;background:var(--gray);border:1px solid var(--line);margin-bottom:14px;font-size:13px;display:grid;gap:8px}
+    .info-row{display:flex;justify-content:space-between;gap:10px}.info-row span{color:var(--muted)}.info-row b{text-align:right;word-break:break-all}
+    .slip-preview{max-width:100%;border-radius:12px;margin-top:8px;border:1px solid var(--line)}
+    /* ── Toast ── */
+    .toast{position:fixed;right:22px;bottom:22px;max-width:430px;padding:14px 17px;border-radius:18px;background:rgba(32,26,29,.93);color:#fff;box-shadow:var(--shadow);opacity:0;transform:translateY(16px);pointer-events:none;transition:.2s;z-index:99;line-height:1.55}
+    .toast.show{opacity:1;transform:none}
+    .hidden{display:none!important}
+    @media(max-width:1100px){.login-shell,.app,.hero,.grid2{grid-template-columns:1fr}.sidebar{position:static;height:auto}.nav{grid-template-columns:repeat(3,1fr)}.grid3{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:720px){.login,.main{padding:16px}.login-hero,.login-card,.card-body{padding:20px}.nav,.stats,.form-grid,.grid3{grid-template-columns:1fr}.topbar{flex-direction:column;align-items:flex-start}.toolbar input,.toolbar select{max-width:100%;width:100%}.hero-card h1{font-size:36px}}
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════ LOGIN ════ -->
+<section id="loginScreen" class="login">
+  <div class="login-shell">
+    <div class="login-hero">
+      <div>
+        <span class="badge">CU-iHouse Digital Service</span>
+        <h1>จองหอพักง่ายขึ้น จัดการข้อมูลเป็นระบบขึ้น</h1>
+        <p>หน้าเว็บสำหรับผู้พักอาศัยและเจ้าหน้าที่ แยกสิทธิ์การใช้งานชัดเจน ใช้ Supabase Auth จริง</p>
+        <div class="feature-stack">
+          <div class="feature"><div class="dot">🛏️</div><div><b>Resident Portal</b><span>เลือกห้อง ส่งคำขอจอง ดูประวัติ และติดตามสถานะ</span></div></div>
+          <div class="feature"><div class="dot">🪪</div><div><b>Staff Workspace</b><span>ตรวจรายการจอง อัปเดตสถานะ ตรวจการชำระเงิน และดูรายงาน</span></div></div>
+          <div class="feature"><div class="dot">🔐</div><div><b>Supabase Auth</b><span>ล็อกอินและสมัครสมาชิกจริง เชื่อมกับ UserAccount + Member/Staff</span></div></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="login-card">
+      <div class="brand"><div class="logo">🏠</div><div><strong>CU-iHouse</strong><small>Reservation System</small></div></div>
+      <h2 id="authTitle">เข้าสู่ระบบ</h2>
+      <p id="authDesc" style="margin:6px 0 0">เลือกประเภทผู้ใช้งานก่อนเข้าใช้งาน</p>
+
+      <!-- Role tabs -->
+      <div class="role-tabs">
+        <button type="button" class="role active" data-role="member" onclick="setLoginRole('member')">👤 Resident</button>
+        <button type="button" class="role" data-role="staff" onclick="setLoginRole('staff')">🪪 Staff</button>
+      </div>
+      <!-- Login / Register tabs -->
+      <div class="role-tabs" style="margin-top:-8px">
+        <button type="button" class="role active" data-mode="login" onclick="setAuthMode('login')">Login</button>
+        <button type="button" class="role" data-mode="register" onclick="setAuthMode('register')">Register</button>
+      </div>
+
+      <!-- Error / Success banners -->
+      <div id="authErr" class="auth-err"></div>
+      <div id="authOk" class="auth-ok"></div>
+
+      <form id="loginForm" novalidate>
+        <!-- Register only fields -->
+        <div class="field registerOnly hidden"><label>Full name *</label><input id="registerFullName" placeholder="เช่น Mai Resident" autocomplete="name"></div>
+        <div class="field registerOnly hidden"><label>Username * <small style="font-weight:400">(ขั้นต่ำ 4 ตัว)</small></label><input id="registerUsername" placeholder="เช่น mai_resident" autocomplete="username" minlength="4"></div>
+
+        <!-- Always shown -->
+        <div class="field"><label>Email *</label><input id="loginEmail" type="email" placeholder="เช่น mai@example.com" value="mai@example.com" required autocomplete="email"></div>
+
+        <!-- Register only -->
+        <div class="field registerOnly hidden"><label>Phone *</label><input id="registerPhone" type="tel" placeholder="เช่น 0812345678" autocomplete="tel"></div>
+        <div class="field registerOnly hidden memberRegister"><label>เลขบัตรประชาชน * <small style="font-weight:400">(13 หลัก)</small></label><input id="registerIdCard" placeholder="1234567890123" maxlength="13" inputmode="numeric"></div>
+
+        <div class="field"><label>Password * <small style="font-weight:400" id="pwHint"></small></label><input id="loginPassword" type="password" placeholder="••••••••" value="demo1234" required autocomplete="current-password" minlength="6"></div>
+
+        <button class="btn primary full" id="authSubmit" type="submit">Continue</button>
+      </form>
+
+      <!-- Demo buttons — always available for quick testing -->
+      <div class="quick" style="margin-top:14px">
+        <button type="button" class="btn secondary" id="demoMember">⚡ Demo Resident</button>
+        <button type="button" class="btn gold" id="demoStaff">⚡ Demo Staff</button>
+      </div>
+      <p class="hint" id="authHint">
+        Demo mode ใช้ข้อมูลจำลอง ไม่ต้อง Supabase<br>
+        เมื่อใส่ Supabase URL+Key จริง ระบบจะใช้ Auth จริงอัตโนมัติ
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ APP ════ -->
+<div id="app" class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">🏠</div><div><strong>CU-iHouse</strong><small id="roleLabel">Resident Portal</small></div></div>
+    <div class="profile">
+      <b id="profileName">Guest</b>
+      <small id="profileEmail" style="color:var(--muted);font-size:12px;display:block;margin-top:2px"></small>
+      <small id="profileSub">resident account</small>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-bottom">
+      <button type="button" class="btn secondary" id="reloadBtn">↻ Refresh data</button>
+      <button type="button" class="btn ghost" id="logoutBtn">Log out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title">
+        <span class="badge" id="pageBadge">Welcome</span>
+        <h2 id="pageTitle">Dashboard</h2>
+        <p id="pageDesc">ภาพรวมระบบจองหอพัก</p>
+      </div>
+    </div>
+
+    <!-- HOME -->
+    <section id="home" class="section active">
+      <div class="hero">
+        <div class="hero-card">
+          <span class="badge">CU-iHouse</span>
+          <h1 id="heroTitle">Welcome back</h1>
+          <p id="heroText">เลือกเมนูด้านซ้ายเพื่อเริ่มใช้งาน</p>
+          <div class="quick" id="heroActions"></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Reservations</span><strong id="sReservations">0</strong></div>
+          <div class="stat"><span>Available rooms</span><strong id="sRooms">0</strong></div>
+          <div class="stat"><span>Pending payment</span><strong id="sPayments">0</strong></div>
+          <div class="stat"><span>Revenue / Total</span><strong id="sRevenue">฿0</strong></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3>Latest activity</h3><p>รายการล่าสุด</p></div></div>
+        <div class="card-body">
+          <div class="table-wrap"><table><thead><tr><th>ID</th><th>Resident</th><th>Room</th><th>Check-in → Check-out</th><th>Total</th><th>Status</th></tr></thead><tbody id="latestBody"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROOMS -->
+    <section id="rooms" class="section">
+      <div class="card">
+        <div class="card-head"><div><h3>Find a room</h3><p>ดูประเภทห้อง ราคา จำนวนคนสูงสุด และสถานะ</p></div></div>
+        <div class="card-body">
+          <div class="toolbar">
+            <input id="roomSearch" placeholder="Search room or type...">
+            <select id="roomStatus">
+              <option value="all">All rooms</option>
+              <option value="available">Available</option>
+              <option value="reserved">Reserved</option>
+              <option value="occupied">Occupied</option>
+              <option value="maintenance">Maintenance</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Room</th><th>Type</th><th>Floor</th><th>Max guests</th><th>Base price/night</th><th>Status</th><th></th></tr></thead><tbody id="roomBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOOKING -->
+    <section id="booking" class="section">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div><h3 id="bookingCardTitle">จองห้องพัก</h3><p id="bookingCardDesc">กรอกข้อมูลเพื่อส่งคำขอจอง</p></div></div>
+          <div class="card-body">
+            <form id="bookingForm">
+              <div class="form-grid">
+                <div class="field wide staffOnly hidden"><label>Resident</label><select id="memberSelect"></select></div>
+                <div class="field wide"><label>Room</label><select id="roomSelect"></select></div>
+                <div class="field"><label>Check-in date</label><input id="checkIn" type="date" required></div>
+                <div class="field"><label>Check-out date</label><input id="checkOut" type="date" required></div>
+                <div class="field">
+                  <label>Guests <small id="guestHint" style="color:var(--muted);font-weight:400"></small></label>
+                  <input id="guests" type="number" min="1" max="10" value="1" required>
+                </div>
+                <div class="field"><label>Total price (THB) — อัตโนมัติ</label><input id="total" type="number" step="0.01" readonly required></div>
+              </div>
+              <button class="btn primary" type="submit">Submit booking</button>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Booking preview</h3><p>คำนวณจากจำนวนคืน × BasePrice</p></div></div>
+          <div class="card-body"><div id="bookingPreview" class="empty">เลือกห้องและวันที่เพื่อดู preview</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MY BOOKINGS -->
+    <section id="myBookings" class="section">
+      <div class="card">
+        <div class="card-head"><div><h3 id="bookingListTitle">My bookings</h3><p>ติดตามสถานะการจอง</p></div></div>
+        <div class="card-body">
+          <div class="toolbar">
+            <input id="bookingSearch" placeholder="Search resident, room, status...">
+            <select id="bookingStatus">
+              <option value="all">All status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>ID</th><th>Resident</th><th>Email</th><th>Room</th><th>Type</th><th>Check-in</th><th>Check-out</th><th>Guests</th><th>Total</th><th>Status</th><th class="staffOnly">Action</th></tr></thead><tbody id="bookingBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MY PAYMENTS -->
+    <section id="myPayments" class="section">
+      <div class="grid2">
+        <div class="card memberOnly hidden">
+          <div class="card-head"><div><h3>Submit payment</h3><p>แนบหลักฐานชำระเงิน</p></div></div>
+          <div class="card-body">
+            <form id="paymentSubmitForm">
+              <div class="field"><label>Reservation (ที่ยังไม่ชำระ)</label><select id="payReservationSelect"></select></div>
+              <div class="field">
+                <label>Payment method</label>
+                <select id="payMethod">
+                  <option value="bank_transfer">Bank transfer (โอนเงิน)</option>
+                  <option value="qr_code">QR Code</option>
+                  <option value="credit_card">Credit card</option>
+                  <option value="cash">Cash</option>
+                </select>
+              </div>
+              <div class="field"><label>Amount (THB)</label><input id="payAmount" type="number" min="0" step="0.01" required></div>
+              <div class="field"><label>Slip image URL (ถ้ามี)</label><input id="paySlipURL" type="url" placeholder="https://example.com/slip.jpg"></div>
+              <button class="btn primary full" type="submit">Submit payment</button>
+            </form>
+          </div>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <div class="card-head"><div><h3 id="payListTitle">Payment history</h3><p>รายการชำระเงินทั้งหมด</p></div></div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table><thead><tr><th>ID</th><th>Reservation</th><th>Resident</th><th>Amount</th><th>Method</th><th>Date</th><th>Slip</th><th>Status</th><th class="staffOnly">Action</th></tr></thead><tbody id="paymentBody"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTIFICATIONS (member) -->
+    <section id="notifications" class="section memberOnly">
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Notifications</h3><p>การแจ้งเตือนทั้งหมดของคุณ</p></div>
+          <button type="button" class="btn secondary" id="markAllReadBtn">Mark all read</button>
+        </div>
+        <div class="card-body" id="notifList"><div class="empty">ยังไม่มีการแจ้งเตือน</div></div>
+      </div>
+    </section>
+
+    <!-- STAFF DESK -->
+    <section id="staffDesk" class="section staffOnly hidden">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div><h3>Review booking</h3><p>เปลี่ยนสถานะ Reservation + บันทึก ApprovalLog</p></div></div>
+          <div class="card-body">
+            <form id="reviewForm">
+              <div class="field"><label>Reservation</label><select id="reviewReservation"></select></div>
+              <div class="field">
+                <label>Decision</label>
+                <select id="reviewStatus">
+                  <option value="approved">Approve → approved</option>
+                  <option value="rejected">Reject → rejected</option>
+                  <option value="pending">Reset → pending</option>
+                  <option value="completed">Complete → completed</option>
+                </select>
+              </div>
+              <div class="field"><label>Remark (บันทึกใน ApprovalLog)</label><textarea id="reviewRemark" placeholder="เช่น เอกสารครบถ้วน อนุมัติการจอง"></textarea></div>
+              <button class="btn primary" type="submit">Save review</button>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Payment verification</h3><p>ตรวจสอบ slip และอัปเดต Payment.Status</p></div></div>
+          <div class="card-body">
+            <form id="paymentForm">
+              <div class="field"><label>Payment record</label><select id="paymentSelect"></select></div>
+              <div id="paymentInfoBox" class="info-box hidden">
+                <div class="info-row"><span>Amount</span><b id="piAmount">—</b></div>
+                <div class="info-row"><span>Method</span><b id="piMethod">—</b></div>
+                <div class="info-row"><span>Submitted</span><b id="piDate">—</b></div>
+                <div class="info-row"><span>Slip URL</span><b id="piSlip">—</b></div>
+                <div id="piSlipPreviewWrap" class="hidden"><img id="piSlipPreview" class="slip-preview" alt="slip"></div>
+              </div>
+              <div class="field">
+                <label>Verification decision</label>
+                <select id="paymentStatus">
+                  <option value="verified">Verified ✓</option>
+                  <option value="rejected">Rejected ✗</option>
+                  <option value="pending">Pending (reset)</option>
+                </select>
+              </div>
+              <div class="field"><label>Note</label><textarea id="paymentNote" placeholder="เช่น ยอดเงินตรงกับข้อมูลการจอง"></textarea></div>
+              <button class="btn gold" type="submit">Update payment</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ROOM MANAGEMENT (staff only) -->
+    <section id="roomManage" class="section staffOnly hidden">
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Room management</h3><p>เปลี่ยนสถานะห้องแต่ละห้อง</p></div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Room</th><th>Type</th><th>Floor</th><th>Max guests</th><th>Base price/night</th><th>Status ปัจจุบัน</th><th>เปลี่ยนสถานะ</th></tr></thead>
+              <tbody id="roomManageBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REMOVED -->
+    <section id="removed" class="section staffOnly hidden">
+      <div class="card">
+        <div class="card-head"><div><h3>Removed list</h3><p>Reservations ที่ Status = cancelled</p></div></div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table><thead><tr><th>ID</th><th>Resident</th><th>Room</th><th>Dates</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody id="removedBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section id="reports" class="section staffOnly hidden">
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Management overview</h3><p>สรุปภาพรวมสำหรับเจ้าหน้าที่</p></div>
+          <button type="button" class="btn primary" id="reportBtn">↻ Refresh & Generate</button>
+        </div>
+        <div class="card-body"><div class="grid3" id="reportCards"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="card-head"><div><h3>Booking status</h3><p>จำนวนรายการแต่ละสถานะ</p></div></div><div class="card-body"><div class="bars" id="statusBars"></div></div></div>
+        <div class="card"><div class="card-head"><div><h3>Room type revenue</h3><p>ยอด verified payments ตามประเภทห้อง</p></div></div><div class="card-body"><div class="bars" id="typeBars"></div></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// Config — ใส่ URL + Key จริงเพื่อเปิดใช้ Supabase Auth
+// ══════════════════════════════════════════════════════════════
+const SUPABASE_URL  = "https://bswnvovndrfeeapfiytk.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzd252b3ZuZHJmZWVhcGZpeXRrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3OTEyNzAsImV4cCI6MjA5MzM2NzI3MH0.mA4R_XrcFZ6AR9t9Re1YWBMGyM4elo7-kni-YanmeD4";
+const hasConfig = SUPABASE_URL && !SUPABASE_URL.includes("YOUR_")
+               && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("YOUR_");
+const db = hasConfig ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+// ── State ─────────────────────────────────────────────────────
+let currentRole = "member";
+let authMode    = "login";
+let currentUser = { name:"Mai Resident", email:"mai@example.com", memberId:1, staffId:null };
+let members=[], staff=[], rooms=[], reservations=[], payments=[], notifications=[];
+const money = new Intl.NumberFormat("th-TH",{style:"currency",currency:"THB",maximumFractionDigits:0});
+
+// ── Demo data (aligned with SQL schema) ──────────────────────
+const demo = {
+  members:[
+    {MemberID:1,UserID:1,FullName:"Mai Resident",Email:"mai@example.com",Phone:"0812345678",IDCardNumber:"1234567890123",CreatedAt:"2026-01-10T09:00:00",UpdatedAt:"2026-01-10T09:00:00"},
+    {MemberID:2,UserID:2,FullName:"Anya Wong",Email:"anya@example.com",Phone:"0898881111",IDCardNumber:"9876543210987",CreatedAt:"2026-02-01T10:00:00",UpdatedAt:"2026-02-01T10:00:00"}
+  ],
+  staff:[
+    {StaffID:1,UserID:3,FullName:"Narin Officer",Email:"staff@cuihouse.ac.th",Phone:"0891234567",Role:"officer",Status:"active",CreatedAt:"2025-12-01T08:00:00"},
+    {StaffID:2,UserID:4,FullName:"Pim Manager",Email:"manager@cuihouse.ac.th",Phone:"0812223333",Role:"manager",Status:"active",CreatedAt:"2025-12-01T08:00:00"}
+  ],
+  rooms:[
+    {RoomID:1,RoomNumber:"A301",Floor:3,Status:"available",RoomTypeID:1,StaffID:1,RoomType:{RoomTypeID:1,TypeName:"Standard",BasePrice:8500,MaxOccupancy:1,Description:"Single room, fully furnished"}},
+    {RoomID:2,RoomNumber:"B412",Floor:4,Status:"reserved",RoomTypeID:2,StaffID:1,RoomType:{RoomTypeID:2,TypeName:"Deluxe",BasePrice:12000,MaxOccupancy:2,Description:"Larger room with balcony"}},
+    {RoomID:3,RoomNumber:"C205",Floor:2,Status:"maintenance",RoomTypeID:1,StaffID:1,RoomType:{RoomTypeID:1,TypeName:"Standard",BasePrice:8500,MaxOccupancy:1,Description:"Single room"}},
+    {RoomID:4,RoomNumber:"D608",Floor:6,Status:"available",RoomTypeID:3,StaffID:2,RoomType:{RoomTypeID:3,TypeName:"Premium",BasePrice:16500,MaxOccupancy:2,Description:"Premium view, large bathroom"}}
+  ],
+  reservations:[
+    {ReservationID:101,MemberID:1,RoomID:2,CheckInDate:"2026-06-01",CheckOutDate:"2026-07-01",BookingDate:"2026-05-04",NumberOfGuests:1,TotalPrice:372000,Status:"pending",CreatedAt:"2026-05-04T10:00:00",UpdatedAt:"2026-05-04T10:00:00",Member:{MemberID:1,FullName:"Mai Resident",Email:"mai@example.com"},Room:{RoomID:2,RoomNumber:"B412",RoomType:{TypeName:"Deluxe",BasePrice:12000}}},
+    {ReservationID:102,MemberID:2,RoomID:1,CheckInDate:"2026-06-15",CheckOutDate:"2026-07-15",BookingDate:"2026-05-05",NumberOfGuests:1,TotalPrice:263500,Status:"approved",CreatedAt:"2026-05-05T08:00:00",UpdatedAt:"2026-05-05T11:00:00",Member:{MemberID:2,FullName:"Anya Wong",Email:"anya@example.com"},Room:{RoomID:1,RoomNumber:"A301",RoomType:{TypeName:"Standard",BasePrice:8500}}},
+    {ReservationID:103,MemberID:1,RoomID:4,CheckInDate:"2026-08-01",CheckOutDate:"2026-09-01",BookingDate:"2026-05-06",NumberOfGuests:2,TotalPrice:511500,Status:"cancelled",CreatedAt:"2026-05-06T09:00:00",UpdatedAt:"2026-05-06T09:30:00",Member:{MemberID:1,FullName:"Mai Resident",Email:"mai@example.com"},Room:{RoomID:4,RoomNumber:"D608",RoomType:{TypeName:"Premium",BasePrice:16500}}}
+  ],
+  payments:[
+    {PaymentID:501,ReservationID:101,VerifiedByStaffID:null,Amount:372000,PaymentMethod:"bank_transfer",PaymentDate:"2026-05-04T10:30:00",SlipImageURL:null,Status:"pending",VerifiedAt:null,Note:null,Reservation:{ReservationID:101,Member:{FullName:"Mai Resident"}}},
+    {PaymentID:502,ReservationID:102,VerifiedByStaffID:1,Amount:263500,PaymentMethod:"qr_code",PaymentDate:"2026-05-05T09:00:00",SlipImageURL:"https://placehold.co/300x200?text=Slip+502",Status:"verified",VerifiedAt:"2026-05-05T11:00:00",Note:"ยอดถูกต้อง",Reservation:{ReservationID:102,Member:{FullName:"Anya Wong"}}}
+  ],
+  notifications:[
+    {NotificationID:1,MemberID:1,ReservationID:101,Type:"booking_confirm",Message:"ส่งคำขอจองห้อง B412 (Deluxe) เรียบร้อยแล้ว รอการอนุมัติ",Channel:"in_app",IsRead:false,SentAt:"2026-05-04T10:00:00",ReadAt:null},
+    {NotificationID:2,MemberID:2,ReservationID:102,Type:"approval_result",Message:"คำขอจองห้อง A301 (Standard) ได้รับการอนุมัติ กรุณาชำระเงินภายใน 3 วัน",Channel:"in_app",IsRead:true,SentAt:"2026-05-05T08:30:00",ReadAt:"2026-05-05T09:00:00"},
+    {NotificationID:3,MemberID:1,ReservationID:101,Type:"payment_status",Message:"ได้รับหลักฐานชำระเงินแล้ว อยู่ระหว่างตรวจสอบ",Channel:"in_app",IsRead:false,SentAt:"2026-05-04T10:35:00",ReadAt:null}
+  ]
+};
+
+// ══════════════════════════════════════════════════════════════
+// Auth helpers
+// ══════════════════════════════════════════════════════════════
+function setAuthLoading(on){
+  const btn=$("authSubmit"); btn.disabled=on;
+  if(!on) btn.textContent=authMode==="register"?"Create account":"Continue";
+  else btn.textContent="กำลังดำเนินการ...";
+}
+function showAuthErr(msg){clearAuthMsg();const el=$("authErr");el.textContent=msg;el.classList.add("show")}
+function showAuthOk(msg){clearAuthMsg();const el=$("authOk");el.textContent=msg;el.classList.add("show")}
+function clearAuthMsg(){$("authErr").classList.remove("show");$("authOk").classList.remove("show")}
+function authErrTh(msg){
+  const m={"Invalid login credentials":"Email หรือ Password ไม่ถูกต้อง","Email not confirmed":"กรุณายืนยัน Email ก่อนล็อกอิน (เช็คกล่องจดหมาย)","User already registered":"Email นี้มีบัญชีอยู่แล้ว","Password should be at least 6 characters":"Password ต้องมีอย่างน้อย 6 ตัวอักษร","duplicate key value violates unique constraint \"UserAccount_Username_key\"":"Username นี้ถูกใช้แล้ว","duplicate key value violates unique constraint \"Member_Email_key\"":"Email นี้ถูกใช้แล้ว","duplicate key value violates unique constraint \"Member_IDCardNumber_key\"":"เลขบัตรประชาชนนี้ถูกใช้แล้ว"};
+  for(const[k,v]of Object.entries(m)) if(msg.includes(k)) return v;
+  return msg;
+}
+
+// ── Real auth (Supabase) ──────────────────────────────────────
+async function doLogin(){
+  const email=$("loginEmail").value.trim();
+  const password=$("loginPassword").value;
+  if(!email||!password){showAuthErr("กรุณากรอก Email และ Password");return}
+  setAuthLoading(true);
+  try{
+    const{data,error}=await db.auth.signInWithPassword({email,password});
+    if(error) throw error;
+    await enterFromAuth(data.user);
+  }catch(err){showAuthErr(authErrTh(err.message))}
+  finally{setAuthLoading(false)}
+}
+
+async function doRegister(){
+  const email=$("loginEmail").value.trim();
+  const password=$("loginPassword").value;
+  const username=$("registerUsername").value.trim();
+  const fullName=$("registerFullName").value.trim();
+  const phone=$("registerPhone").value.trim();
+  const idCard=$("registerIdCard")?.value.trim()||"";
+
+  if(!email||!password||!username||!fullName||!phone){showAuthErr("กรุณากรอกข้อมูลให้ครบทุกช่อง");return}
+  if(username.length<4){showAuthErr("Username ต้องมีอย่างน้อย 4 ตัวอักษร (UserAccount.Username CHECK)");return}
+  if(password.length<6){showAuthErr("Password ต้องมีอย่างน้อย 6 ตัวอักษร");return}
+  if(currentRole==="member"&&idCard.length!==13){showAuthErr("เลขบัตรประชาชนต้องมี 13 หลัก");return}
+
+  setAuthLoading(true);
+  try{
+    // Step 1: Supabase Auth signup
+    const{data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:window.location.href}});
+    if(error) throw error;
+    const authUID=data.user.id;
+
+    // Step 2: Insert UserAccount (AuthUID links auth.users ↔ public.UserAccount)
+    const{data:ua,error:uaErr}=await db.from("UserAccount").insert({
+      Username:username,
+      PasswordHash:"supabase_auth_managed",
+      Role:currentRole==="member"?"member":"staff",
+      Status:"active",
+      AuthUID:authUID
+    }).select().single();
+    if(uaErr) throw uaErr;
+
+    // Step 3: Insert Member or Staff
+    if(currentRole==="member"){
+      const{error:mErr}=await db.from("Member").insert({UserID:ua.UserID,FullName:fullName,Email:email,Phone:phone,IDCardNumber:idCard});
+      if(mErr) throw mErr;
+    }else{
+      const{error:sErr}=await db.from("Staff").insert({UserID:ua.UserID,FullName:fullName,Email:email,Phone:phone,StaffRole:"officer",Status:"active"});
+      if(sErr) throw sErr;
+    }
+
+    // If Supabase email confirmation required → no session yet
+    if(data.session){
+      await enterFromAuth(data.user);
+      toast("สร้างบัญชีสำเร็จ! ยินดีต้อนรับ 🎉");
+    }else{
+      showAuthOk("✅ สมัครสมาชิกสำเร็จ! กรุณาตรวจสอบ Email เพื่อยืนยันบัญชีก่อน จากนั้นกลับมา Login");
+      // Note: หากต้องการข้ามขั้นตอนนี้ ไปที่ Supabase Dashboard → Authentication → Email → ปิด "Enable email confirmations"
+    }
+  }catch(err){showAuthErr(authErrTh(err.message))}
+  finally{setAuthLoading(false)}
+}
+
+// ── Restore session from UserAccount ─────────────────────────
+async function enterFromAuth(authUser){
+  const{data:ua,error}=await db.from("UserAccount").select("*").eq("AuthUID",authUser.id).single();
+  if(error||!ua) throw new Error("ไม่พบบัญชีในระบบ กรุณาสมัครสมาชิกก่อน");
+
+  if(ua.Role==="member"||ua.Role==="admin"){
+    const{data:m,error:mErr}=await db.from("Member").select("*").eq("UserID",ua.UserID).single();
+    if(mErr||!m) throw new Error("ไม่พบข้อมูล Member");
+    currentRole="member";
+    currentUser={name:m.FullName,email:m.Email,memberId:m.MemberID,staffId:null};
+  }else{
+    const{data:s,error:sErr}=await db.from("Staff").select("*").eq("UserID",ua.UserID).single();
+    if(sErr||!s) throw new Error("ไม่พบข้อมูล Staff");
+    currentRole="staff";
+    currentUser={name:s.FullName,email:s.Email,memberId:null,staffId:s.StaffID};
+  }
+  goToApp();
+}
+
+// ── Check existing session on page load ──────────────────────
+async function checkSession(){
+  if(!hasConfig) return;
+  try{
+    const{data:{session}}=await db.auth.getSession();
+    if(session?.user) await enterFromAuth(session.user);
+  }catch(e){/* no active session */}
+}
+
+// ── Demo enter (no Supabase) ─────────────────────────────────
+function enterDemo(){
+  const email=$("loginEmail")?.value||(currentRole==="staff"?"staff@cuihouse.ac.th":"mai@example.com");
+  const name=authMode==="register"?($("registerFullName")?.value||"Guest User"):(currentRole==="staff"?"Narin Officer":"Mai Resident");
+  currentUser=currentRole==="staff"
+    ?{name,email,memberId:null,staffId:1}
+    :{name,email,memberId:1,staffId:null};
+  goToApp();
+  toast("Demo data loaded.");
+}
+
+function goToApp(){
+  $("loginScreen").style.display="none";
+  $("app").style.display="grid";
+  loadData();
+  setActiveSection("home");
+}
+
+// ══════════════════════════════════════════════════════════════
+// Utilities
+// ══════════════════════════════════════════════════════════════
+function $(id){return document.getElementById(id)}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
+function pill(s){const cls={"pending review":"pending-review"}[s]||String(s||"").replace(/\s+/g,"-");return`<span class="pill ${cls}">${s||"-"}</span>`}
+function byId(arr,k,v){return arr.find(x=>Number(x[k])===Number(v))}
+function today(){return new Date().toISOString().slice(0,10)}
+function nowISO(){return new Date().toISOString()}
+function days(a,b){return Math.max(1,Math.ceil((new Date(b)-new Date(a))/86400000))}
+function fmtDate(d){return d?new Date(d).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"}):"-"}
+function notifIcon(t){return{booking_confirm:"📋",approval_result:"✅",payment_status:"💳",reminder:"⏰",general:"🔔"}[t]||"🔔"}
+
+function setLoginRole(role){
+  currentRole=role;
+  document.querySelectorAll(".role[data-role]").forEach(b=>b.classList.toggle("active",b.dataset.role===role));
+  document.querySelectorAll(".memberRegister").forEach(el=>el.classList.toggle("hidden",role!=="member"||authMode!=="register"));
+  $("loginEmail").value=role==="staff"?"staff@cuihouse.ac.th":"mai@example.com";
+  clearAuthMsg();
+}
+function setAuthMode(mode){
+  authMode=mode;
+  document.querySelectorAll(".role[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+  document.querySelectorAll(".registerOnly").forEach(el=>el.classList.toggle("hidden",mode!=="register"));
+  document.querySelectorAll(".memberRegister").forEach(el=>el.classList.toggle("hidden",currentRole!=="member"||mode!=="register"));
+  $("authTitle").textContent=mode==="register"?"ลงทะเบียน":"เข้าสู่ระบบ";
+  $("authDesc").textContent=mode==="register"?"สร้างบัญชีใหม่ กรอกข้อมูลให้ครบ":"ใส่ Email และ Password เพื่อเข้าใช้งาน";
+  $("authSubmit").textContent=mode==="register"?"Create account":"Continue";
+  $("pwHint").textContent=mode==="register"?"(ขั้นต่ำ 6 ตัวอักษร)":"";
+  clearAuthMsg();
+}
+
+// ══════════════════════════════════════════════════════════════
+// Navigation & sections
+// ══════════════════════════════════════════════════════════════
+function setActiveSection(id){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  if($(id)) $(id).classList.add("active");
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.target===id));
+  const meta={
+    home:["Welcome","Dashboard","ภาพรวมและรายการล่าสุด"],
+    rooms:["Rooms","Find a room","ค้นหาและเลือกห้องพัก"],
+    roomManage:["Rooms","Room management","จัดการสถานะห้องพัก"],
+    booking:["Booking","New booking","ส่งคำขอจองห้องพัก"],
+    myBookings:["History","Bookings","ตรวจสอบรายการจอง"],
+    myPayments:["Payments","Payment history","การชำระเงิน"],
+    notifications:["Inbox","Notifications","การแจ้งเตือนของคุณ"],
+    staffDesk:["Staff","Workspace","ตรวจรายการจองและการชำระเงิน"],
+    removed:["Archive","Removed list","รายการที่ถูกยกเลิก"],
+    reports:["Reports","Management overview","สรุปข้อมูลสำหรับผู้ดูแล"]
+  }[id]||["CU-iHouse",id,""];
+  $("pageBadge").textContent=meta[0];$("pageTitle").textContent=meta[1];$("pageDesc").textContent=meta[2];
+  renderAll();
+}
+
+function buildNav(){
+  const unread=notifications.filter(n=>Number(n.MemberID)===Number(currentUser.memberId)&&!n.IsRead).length;
+  const memberNav=[["home","✨ Dashboard"],["rooms","🛏️ Find room"],["booking","➕ Book a room"],["myBookings","📋 My bookings"],["myPayments","💳 Payments"],["notifications","🔔 Notifications"+(unread?` (${unread})`:"")]];
+  const staffNav=[["home","✨ Dashboard"],["roomManage","🏠 Room management"],["booking","➕ จองแทนผู้เข้าพัก"],["myBookings","📋 All bookings"],["myPayments","💳 Payments"],["staffDesk","🪪 Staff desk"],["removed","🗑️ Cancelled"],["reports","📊 Reports"]];
+  $("nav").innerHTML=(currentRole==="staff"?staffNav:memberNav).map(([id,label])=>`<button type="button" data-target="${id}">${label}</button>`).join("");
+  document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>setActiveSection(b.dataset.target)));
+  document.querySelectorAll(".staffOnly").forEach(el=>el.classList.toggle("hidden",currentRole!=="staff"));
+  document.querySelectorAll(".memberOnly").forEach(el=>el.classList.toggle("hidden",currentRole!=="member"));
+  $("roleLabel").textContent=currentRole==="staff"?"Staff Workspace":"Resident Portal";
+  $("profileName").textContent=currentUser.name;
+  $("profileEmail").textContent=currentUser.email||"";
+  $("profileSub").textContent=currentRole==="staff"?"staff account":"resident account";
+  $("bookingListTitle").textContent=currentRole==="staff"?"All bookings":"My bookings";
+  $("payListTitle").textContent=currentRole==="staff"?"All payments":"My payments";
+  $("heroTitle").textContent=currentRole==="staff"?"Staff workspace ready.":"Welcome back, "+currentUser.name.split(" ")[0]+"!";
+  $("heroText").textContent=currentRole==="staff"?"ตรวจคำขอจอง อัปเดตสถานะ ตรวจยอดชำระ และดูภาพรวมจากที่เดียว":"ค้นหาห้องว่าง ส่งคำขอจอง และติดตามสถานะของคุณ";
+  if($("bookingCardTitle")) $("bookingCardTitle").textContent=currentRole==="staff"?"จองแทนผู้เข้าพัก":"จองห้องพัก";
+  if($("bookingCardDesc")) $("bookingCardDesc").textContent=currentRole==="staff"?"จองแทน resident ที่โทรมาหรือมาติดต่อโดยตรง":"กรอกข้อมูลเพื่อส่งคำขอจอง";
+  $("heroActions").innerHTML=currentRole==="staff"
+    ?`<button type="button" class="btn primary" onclick="setActiveSection('staffDesk')">Review bookings</button><button type="button" class="btn secondary" onclick="setActiveSection('reports')">View reports</button>`
+    :`<button type="button" class="btn primary" onclick="setActiveSection('booking')">Book now</button><button type="button" class="btn secondary" onclick="setActiveSection('myBookings')">Check status</button>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// Data loading
+// ══════════════════════════════════════════════════════════════
+async function loadData(){
+  if(!hasConfig){
+    members=structuredClone(demo.members);staff=structuredClone(demo.staff);
+    rooms=structuredClone(demo.rooms);reservations=structuredClone(demo.reservations);
+    payments=structuredClone(demo.payments);notifications=structuredClone(demo.notifications);
+    hydrate();renderAll();buildNav();return;
+  }
+  try{
+    const[m,s,r,b,p,n]=await Promise.all([
+      db.from("Member").select("*").order("MemberID"),
+      db.from("Staff").select("*").order("StaffID"),
+      db.from("Room").select("*,RoomType(*)").order("RoomNumber"),
+      db.from("Reservation").select("*,Member(*),Room(*,RoomType(*))").order("ReservationID",{ascending:false}),
+      db.from("Payment").select("*,Reservation(*,Member(*))").order("PaymentDate",{ascending:false}),
+      db.from("Notification").select("*").eq("MemberID",currentUser.memberId||0).order("SentAt",{ascending:false})
+    ]);
+    const err=m.error||s.error||r.error||b.error||p.error||n.error;if(err) throw err;
+    members=m.data||[];staff=s.data||[];rooms=r.data||[];
+    reservations=b.data||[];payments=p.data||[];notifications=n.data||[];
+    hydrate();renderAll();buildNav();toast("Data loaded from Supabase.");
+  }catch(e){
+    console.error(e);
+    members=structuredClone(demo.members);staff=structuredClone(demo.staff);
+    rooms=structuredClone(demo.rooms);reservations=structuredClone(demo.reservations);
+    payments=structuredClone(demo.payments);notifications=structuredClone(demo.notifications);
+    hydrate();renderAll();buildNav();toast("Supabase load failed, using demo data.");
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// Hydrate selects
+// ══════════════════════════════════════════════════════════════
+function hydrate(){
+  $("memberSelect").innerHTML=currentRole==="staff"
+    ?members.map(m=>`<option value="${m.MemberID}">${m.FullName} — ${m.Email}</option>`).join("")
+    :`<option value="${currentUser.memberId}">${currentUser.name} — ${currentUser.email}</option>`;
+  $("roomSelect").innerHTML=rooms.map(r=>`<option value="${r.RoomID}">${r.RoomNumber} • ${r.RoomType?.TypeName||"-"} • ${money.format(r.RoomType?.BasePrice||0)}/night • ${r.Status}</option>`).join("");
+  $("reviewReservation").innerHTML=reservations.filter(r=>r.Status!=="cancelled").map(r=>`<option value="${r.ReservationID}">#${r.ReservationID} • ${r.Member?.FullName||"-"} • ${r.Room?.RoomNumber||"-"} • ${r.Status}</option>`).join("");
+  $("paymentSelect").innerHTML=payments.map(p=>`<option value="${p.PaymentID}">#${p.PaymentID} • Rsv #${p.ReservationID} • ${money.format(p.Amount)} • ${p.Status}</option>`).join("");
+  updatePaymentInfoBox();
+  const paidResIds=new Set(payments.filter(p=>p.Status!=="rejected").map(p=>p.ReservationID));
+  const memberResv=reservations.filter(r=>Number(r.MemberID)===Number(currentUser.memberId)&&r.Status!=="cancelled"&&!paidResIds.has(r.ReservationID));
+  $("payReservationSelect").innerHTML=memberResv.length
+    ?memberResv.map(r=>`<option value="${r.ReservationID}">#${r.ReservationID} • ${r.Room?.RoomNumber||"-"} • ${money.format(r.TotalPrice||0)} • ${r.Status}</option>`).join("")
+    :`<option value="">— ไม่มีรายการที่รอชำระ —</option>`;
+  prefillPayAmount();
+  updateGuestMax();
+}
+
+function updatePaymentInfoBox(){
+  const p=byId(payments,"PaymentID",Number($("paymentSelect")?.value));
+  const box=$("paymentInfoBox");if(!box) return;
+  if(!p){box.classList.add("hidden");return}
+  box.classList.remove("hidden");
+  $("piAmount").textContent=money.format(p.Amount);
+  $("piMethod").textContent=(p.PaymentMethod||"-").replace("_"," ");
+  $("piDate").textContent=fmtDate(p.PaymentDate);
+  if(p.SlipImageURL){
+    $("piSlip").innerHTML=`<a href="${p.SlipImageURL}" target="_blank" style="color:var(--blue)">${p.SlipImageURL.length>40?p.SlipImageURL.slice(0,40)+"…":p.SlipImageURL}</a>`;
+    $("piSlipPreview").src=p.SlipImageURL;$("piSlipPreviewWrap").classList.remove("hidden");
+  }else{$("piSlip").textContent="—";$("piSlipPreviewWrap").classList.add("hidden")}
+  $("paymentNote").value=p.Note||"";
+  $("paymentStatus").value=p.Status;
+}
+function prefillPayAmount(){const r=byId(reservations,"ReservationID",Number($("payReservationSelect")?.value));if(r&&$("payAmount")) $("payAmount").value=r.TotalPrice||"";}
+function updateGuestMax(){
+  const r=byId(rooms,"RoomID",Number($("roomSelect")?.value));
+  const max=r?.RoomType?.MaxOccupancy||10;
+  const g=$("guests");if(!g) return;
+  g.max=max;if(Number(g.value)>max) g.value=max;
+  if($("guestHint")) $("guestHint").textContent=r?`(สูงสุด ${max} คน ตาม MaxOccupancy)`:"";
+}
+
+// ══════════════════════════════════════════════════════════════
+// Render functions
+// ══════════════════════════════════════════════════════════════
+function visibleReservations(){return currentRole==="staff"?reservations:reservations.filter(r=>Number(r.MemberID)===Number(currentUser.memberId))}
+function visiblePayments(){return currentRole==="staff"?payments:payments.filter(p=>{const r=p.Reservation||byId(reservations,"ReservationID",p.ReservationID);return r&&Number(r.MemberID||r.Member?.MemberID)===Number(currentUser.memberId)})}
+function visibleNotifications(){return notifications.filter(n=>Number(n.MemberID)===Number(currentUser.memberId))}
+function renderAll(){renderStats();renderLatest();renderRooms();renderRoomManage();renderBookings();renderRemoved();renderReports();renderPayments();renderNotifications();previewBooking();updateGuestMax()}
+
+function renderStats(){
+  const list=visibleReservations();
+  $("sReservations").textContent=list.filter(r=>r.Status!=="cancelled").length;
+  $("sRooms").textContent=rooms.filter(r=>r.Status==="available").length;
+  $("sPayments").textContent=visiblePayments().filter(p=>p.Status==="pending").length;
+  $("sRevenue").textContent=currentRole==="staff"
+    ?money.format(payments.filter(p=>p.Status==="verified").reduce((a,p)=>a+Number(p.Amount||0),0))
+    :money.format(list.reduce((a,r)=>a+Number(r.TotalPrice||0),0));
+}
+function renderLatest(){
+  const list=visibleReservations().slice(0,7);
+  $("latestBody").innerHTML=list.map(r=>`<tr><td>#${r.ReservationID}</td><td><b>${r.Member?.FullName||"-"}</b></td><td>${r.Room?.RoomNumber||"-"}</td><td>${r.CheckInDate} → ${r.CheckOutDate}</td><td>${money.format(r.TotalPrice||0)}</td><td>${pill(r.Status)}</td></tr>`).join("")||`<tr><td colspan="6"><div class="empty">ยังไม่มีรายการ</div></td></tr>`;
+}
+function renderRooms(){
+  const q=($("roomSearch")?.value||"").toLowerCase(),st=$("roomStatus")?.value||"all";
+  // Members only see available rooms
+  let list=rooms.filter(r=>`${r.RoomNumber} ${r.RoomType?.TypeName||""} ${r.Status}`.toLowerCase().includes(q)&&(st==="all"||r.Status===st));
+  if(currentRole!=="staff") list=list.filter(r=>r.Status==="available");
+  // Show/hide status filter based on role
+  const filterEl=$("roomStatus")?.parentElement;
+  if(filterEl) filterEl.style.display=currentRole==="staff"?"":"none";
+  if(!rooms.length){$("roomBody").innerHTML=`<tr><td colspan="7"><div class="empty">ไม่พบข้อมูลห้อง — กรุณาเพิ่ม RLS SELECT policy สำหรับ Room และ RoomType</div></td></tr>`;return}
+  $("roomBody").innerHTML=list.map(r=>`<tr><td><b>${r.RoomNumber}</b></td><td>${r.RoomType?.TypeName||"-"}</td><td>${r.Floor}</td><td>${r.RoomType?.MaxOccupancy||"-"} คน</td><td>${money.format(r.RoomType?.BasePrice||0)}</td><td>${pill(r.Status)}</td><td><button type="button" class="mini" onclick="selectRoom(${r.RoomID})">Choose</button></td></tr>`).join("")||`<tr><td colspan="7"><div class="empty">ไม่พบห้องว่าง</div></td></tr>`;
+}
+function renderBookings(){
+  const q=($("bookingSearch")?.value||"").toLowerCase(),st=$("bookingStatus")?.value||"all";
+  const list=visibleReservations().filter(r=>`${r.Member?.FullName||""} ${r.Member?.Email||""} ${r.Room?.RoomNumber||""} ${r.Room?.RoomType?.TypeName||""} ${r.Status}`.toLowerCase().includes(q)&&(st==="all"||r.Status===st));
+  $("bookingBody").innerHTML=list.map(r=>`<tr><td>#${r.ReservationID}</td><td><b>${r.Member?.FullName||"-"}</b></td><td>${r.Member?.Email||"-"}</td><td>${r.Room?.RoomNumber||"-"}</td><td>${r.Room?.RoomType?.TypeName||"-"}</td><td>${r.CheckInDate}</td><td>${r.CheckOutDate}</td><td>${r.NumberOfGuests}</td><td>${money.format(r.TotalPrice||0)}</td><td>${pill(r.Status)}</td>${currentRole==="staff"?`<td><button type="button" class="mini" onclick="quickReview(${r.ReservationID})">Review</button> <button type="button" class="mini" onclick="moveRemoved(${r.ReservationID})">Remove</button></td>`:"<td></td>"}</tr>`).join("")||`<tr><td colspan="11"><div class="empty">ยังไม่มีรายการ</div></td></tr>`;
+  document.querySelectorAll(".staffOnly").forEach(el=>el.classList.toggle("hidden",currentRole!=="staff"));
+}
+function renderRemoved(){
+  const list=reservations.filter(r=>r.Status==="cancelled");
+  $("removedBody").innerHTML=list.map(r=>`<tr><td>#${r.ReservationID}</td><td><b>${r.Member?.FullName||"-"}</b></td><td>${r.Room?.RoomNumber||"-"}</td><td>${r.CheckInDate} → ${r.CheckOutDate}</td><td>${money.format(r.TotalPrice||0)}</td><td>${pill(r.Status)}</td><td><button type="button" class="mini" onclick="restoreReservation(${r.ReservationID})">Restore</button></td></tr>`).join("")||`<tr><td colspan="7"><div class="empty">ไม่มีรายการ</div></td></tr>`;
+}
+function renderPayments(){
+  const list=visiblePayments();
+  const ml={bank_transfer:"Bank transfer",qr_code:"QR Code",credit_card:"Credit card",cash:"Cash"};
+  $("paymentBody").innerHTML=list.map(p=>{
+    const resv=p.Reservation||byId(reservations,"ReservationID",p.ReservationID);
+    const mName=resv?.Member?.FullName||"-";
+    const slip=p.SlipImageURL?`<a href="${p.SlipImageURL}" target="_blank" style="color:var(--blue)">View</a>`:"—";
+    return`<tr><td>#${p.PaymentID}</td><td>#${p.ReservationID}</td><td>${mName}</td><td>${money.format(p.Amount)}</td><td>${ml[p.PaymentMethod]||p.PaymentMethod||"-"}</td><td>${fmtDate(p.PaymentDate)}</td><td>${slip}</td><td>${pill(p.Status)}</td>${currentRole==="staff"?`<td><button type="button" class="mini" onclick="quickPaymentReview(${p.PaymentID})">Verify</button></td>`:"<td></td>"}</tr>`;
+  }).join("")||`<tr><td colspan="9"><div class="empty">ยังไม่มีรายการชำระเงิน</div></td></tr>`;
+  document.querySelectorAll(".staffOnly").forEach(el=>el.classList.toggle("hidden",currentRole!=="staff"));
+}
+function renderNotifications(){
+  const list=visibleNotifications();
+  if(!list.length){$("notifList").innerHTML=`<div class="empty">ยังไม่มีการแจ้งเตือน</div>`;return}
+  $("notifList").innerHTML=list.map(n=>`<div class="notif-item ${n.IsRead?"":"unread"}"><div class="notif-icon">${notifIcon(n.Type)}</div><div class="notif-body" style="flex:1"><b>${n.Message}</b><small>${pill(n.Type)} • ${n.Channel} • ${fmtDate(n.SentAt)}${n.IsRead?" • อ่านแล้ว":""}</small></div>${!n.IsRead?`<button type="button" class="mini" onclick="markNotifRead(${n.NotificationID})">Mark read</button>`:""}</div>`).join("");
+}
+function renderReports(){
+  const revenue=payments.filter(p=>p.Status==="verified").reduce((a,p)=>a+Number(p.Amount||0),0);
+  const active=reservations.filter(r=>r.Status!=="cancelled").length;
+  const occ=rooms.length?Math.round(rooms.filter(r=>["occupied","reserved"].includes(r.Status)).length/rooms.length*100):0;
+  const cards=[["Total bookings",reservations.length,"รายการทั้งหมด"],["Active bookings",active,"ไม่นับ cancelled"],["Available rooms",rooms.filter(r=>r.Status==="available").length,"พร้อมให้จอง"],["Verified revenue",money.format(revenue),"ยอดชำระที่ตรวจแล้ว"],["Pending payments",payments.filter(p=>p.Status==="pending").length,"รอตรวจสอบ"],["Occupancy",occ+"%","reserved/occupied"]];
+  $("reportCards").innerHTML=cards.map(c=>`<div class="stat"><span>${c[0]}</span><strong>${c[1]}</strong><p style="margin:4px 0 0;font-size:12px">${c[2]}</p></div>`).join("");
+  const sg={};reservations.forEach(r=>sg[r.Status]=(sg[r.Status]||0)+1);const mx=Math.max(1,...Object.values(sg));
+  $("statusBars").innerHTML=Object.entries(sg).map(([k,v])=>`<div><div class="bar-meta"><span>${pill(k)}</span><span>${v}</span></div><div class="track"><div class="fill" style="width:${v/mx*100}%"></div></div></div>`).join("")||`<div class="empty">No data</div>`;
+  const tg={};payments.filter(p=>p.Status==="verified").forEach(p=>{const r=p.Reservation||byId(reservations,"ReservationID",p.ReservationID);const t=r?.Room?.RoomType?.TypeName||"Unknown";tg[t]=(tg[t]||0)+Number(p.Amount||0)});const mt=Math.max(1,...Object.values(tg));
+  $("typeBars").innerHTML=Object.entries(tg).map(([k,v])=>`<div><div class="bar-meta"><span>${k}</span><span>${money.format(v)}</span></div><div class="track"><div class="fill" style="width:${v/mt*100}%"></div></div></div>`).join("")||`<div class="empty">ยังไม่มี verified payments</div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// Actions
+// ══════════════════════════════════════════════════════════════
+function selectRoom(id){$("roomSelect").value=id;setActiveSection("booking");updateGuestMax();previewBooking()}
+function quickReview(id){$("reviewReservation").value=id;setActiveSection("staffDesk")}
+function quickPaymentReview(id){$("paymentSelect").value=id;updatePaymentInfoBox();setActiveSection("staffDesk")}
+function markNotifRead(id){
+  const n=byId(notifications,"NotificationID",id);if(n){n.IsRead=true;n.ReadAt=nowISO();}
+  if(hasConfig) db.from("Notification").update({IsRead:true,ReadAt:nowISO()}).eq("NotificationID",id).then(()=>{});
+  renderNotifications();buildNav();
+}
+function markAllRead(){
+  visibleNotifications().forEach(n=>{
+    if(!n.IsRead){n.IsRead=true;n.ReadAt=nowISO();if(hasConfig) db.from("Notification").update({IsRead:true,ReadAt:nowISO()}).eq("NotificationID",n.NotificationID).then(()=>{})}
+  });
+  renderNotifications();buildNav();toast("All notifications marked as read.");
+}
+
+function previewBooking(){
+  const room=byId(rooms,"RoomID",$("roomSelect")?.value);
+  const ci=$("checkIn")?.value,co=$("checkOut")?.value;
+  updateGuestMax();
+  if(!room||!ci||!co||new Date(co)<=new Date(ci)){
+    $("bookingPreview").innerHTML=`<div class="empty">เลือกห้องและวันที่ (Check-out > Check-in)</div>`;
+    $("total").value="";return;
+  }
+  const n=days(ci,co),price=n*Number(room.RoomType?.BasePrice||0);
+  $("total").value=price.toFixed(2);
+  $("bookingPreview").innerHTML=`<h3>${room.RoomNumber} — ${room.RoomType?.TypeName||"-"}</h3><p style="margin:6px 0 14px">${room.RoomType?.Description||""}</p><div class="info-box"><div class="info-row"><span>Base price/night</span><b>${money.format(room.RoomType?.BasePrice||0)}</b></div><div class="info-row"><span>Nights</span><b>${n}</b></div><div class="info-row"><span>Max occupancy</span><b>${room.RoomType?.MaxOccupancy||"-"} คน</b></div><div class="info-row"><span>Total</span><b style="color:var(--rose2);font-size:18px">${money.format(price)}</b></div></div><p style="font-size:12px;margin-top:8px">หลังจอง สถานะจะเป็น <b>pending</b> รอเจ้าหน้าที่อนุมัติ</p>`;
+}
+
+// ── CRUD ──────────────────────────────────────────────────────
+async function saveReservation(payload){
+  if(hasConfig){
+    const{data,error}=await db.from("Reservation").insert(payload).select().single();if(error) throw error;
+    await db.from("Notification").insert({MemberID:payload.MemberID,ReservationID:data.ReservationID,Type:"booking_confirm",Message:`ส่งคำขอจองสำเร็จ (#${data.ReservationID}) รอการอนุมัติ`,Channel:"in_app"});
+  }else{
+    const m=byId(members,"MemberID",payload.MemberID),r=byId(rooms,"RoomID",payload.RoomID);
+    const id=Math.max(100,...reservations.map(x=>x.ReservationID))+1;
+    reservations.unshift({...payload,ReservationID:id,CreatedAt:nowISO(),UpdatedAt:nowISO(),Member:m,Room:r});
+    notifications.unshift({NotificationID:Math.max(1,...notifications.map(n=>n.NotificationID))+1,MemberID:payload.MemberID,ReservationID:id,Type:"booking_confirm",Message:`ส่งคำขอจองสำเร็จ (#${id}) รอการอนุมัติ`,Channel:"in_app",IsRead:false,SentAt:nowISO(),ReadAt:null});
+  }
+}
+async function updateReservation(id,payload){
+  if(hasConfig){const{error}=await db.from("Reservation").update({...payload,UpdatedAt:nowISO()}).eq("ReservationID",id);if(error) throw error;}
+  else{const r=byId(reservations,"ReservationID",id);if(r) Object.assign(r,payload,{UpdatedAt:nowISO()});}
+}
+async function insertLog(reservationId,reservationStatus,remark){
+  const logStatus=reservationStatus==="approved"?"approved":reservationStatus==="rejected"?"rejected":"pending review";
+  if(hasConfig&&currentUser.staffId){
+    await db.from("ApprovalLog").insert({ReservationID:reservationId,StaffID:currentUser.staffId,Status:logStatus,Remark:remark||null});
+    const resv=byId(reservations,"ReservationID",reservationId);
+    if(resv) await db.from("Notification").insert({MemberID:resv.MemberID,ReservationID:reservationId,Type:"approval_result",Message:`คำขอจอง #${reservationId} อัปเดตสถานะเป็น "${reservationStatus}"`,Channel:"in_app"});
+  }else{
+    const resv=byId(reservations,"ReservationID",reservationId);
+    if(resv) notifications.unshift({NotificationID:Math.max(1,...notifications.map(n=>n.NotificationID))+1,MemberID:resv.MemberID,ReservationID:reservationId,Type:"approval_result",Message:`คำขอจอง #${reservationId} อัปเดตสถานะเป็น "${reservationStatus}"`,Channel:"in_app",IsRead:false,SentAt:nowISO(),ReadAt:null});
+  }
+}
+async function updatePayment(id,payload){
+  if(hasConfig){const{error}=await db.from("Payment").update(payload).eq("PaymentID",id);if(error) throw error;}
+  else{const p=byId(payments,"PaymentID",id);if(p) Object.assign(p,payload);}
+}
+async function savePayment(payload){
+  if(hasConfig){
+    const{error}=await db.from("Payment").insert(payload);if(error) throw error;
+    await db.from("Notification").insert({MemberID:currentUser.memberId,ReservationID:payload.ReservationID,Type:"payment_status",Message:`ส่งหลักฐานชำระเงิน Rsv #${payload.ReservationID} แล้ว รอตรวจสอบ`,Channel:"in_app"});
+  }else{
+    const id=Math.max(500,...payments.map(p=>p.PaymentID))+1;
+    payments.unshift({...payload,PaymentID:id,Reservation:{ReservationID:payload.ReservationID,Member:{FullName:currentUser.name}}});
+    notifications.unshift({NotificationID:Math.max(1,...notifications.map(n=>n.NotificationID))+1,MemberID:currentUser.memberId,ReservationID:payload.ReservationID,Type:"payment_status",Message:`ส่งหลักฐานชำระเงิน Rsv #${payload.ReservationID} แล้ว รอตรวจสอบ`,Channel:"in_app",IsRead:false,SentAt:nowISO(),ReadAt:null});
+  }
+}
+async function moveRemoved(id){await updateReservation(id,{Status:"cancelled"});toast("Moved to cancelled.");await refreshAfterWrite()}
+async function restoreReservation(id){await updateReservation(id,{Status:"pending"});toast("Restored to pending.");await refreshAfterWrite()}
+async function refreshAfterWrite(){if(hasConfig) await loadData();else{hydrate();renderAll();buildNav();}}
+
+
+function renderRoomManage(){
+  if(currentRole!=="staff") return;
+  const statusOpts=(current)=>["available","occupied","reserved","maintenance"].map(s=>`<option value="${s}" ${s===current?"selected":""}>${s}</option>`).join("");
+  $("roomManageBody").innerHTML=rooms.length
+    ?rooms.map(r=>`<tr>
+        <td><b>${r.RoomNumber}</b></td>
+        <td>${r.RoomType?.TypeName||"-"}</td>
+        <td>${r.Floor}</td>
+        <td>${r.RoomType?.MaxOccupancy||"-"} คน</td>
+        <td>${money.format(r.RoomType?.BasePrice||0)}</td>
+        <td>${pill(r.Status)}</td>
+        <td style="display:flex;gap:8px;align-items:center">
+          <select id="rs-${r.RoomID}" style="border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;background:#fff;outline:0">
+            ${statusOpts(r.Status)}
+          </select>
+          <button type="button" class="mini" onclick="changeRoomStatus(${r.RoomID},document.getElementById('rs-${r.RoomID}').value)">Save</button>
+        </td>
+      </tr>`).join("")
+    :`<tr><td colspan="7"><div class="empty">ไม่พบข้อมูลห้อง</div></td></tr>`;
+}
+
+async function changeRoomStatus(roomId, newStatus){
+  try{
+    if(hasConfig){
+      const{error}=await db.from("Room").update({Status:newStatus}).eq("RoomID",roomId);
+      if(error) throw error;
+    }else{
+      const r=byId(rooms,"RoomID",roomId);if(r) r.Status=newStatus;
+    }
+    toast(`Room อัปเดตสถานะเป็น "${newStatus}" แล้ว`);
+    await refreshAfterWrite();
+  }catch(err){console.error(err);toast("เกิดข้อผิดพลาด: "+err.message)}
+}
+
+// ══════════════════════════════════════════════════════════════
+// Event binding
+// ══════════════════════════════════════════════════════════════
+function bind(){
+  window.setLoginRole=setLoginRole;window.setAuthMode=setAuthMode;
+  window.selectRoom=selectRoom;window.quickReview=quickReview;
+  window.quickPaymentReview=quickPaymentReview;window.moveRemoved=moveRemoved;
+  window.restoreReservation=restoreReservation;window.markNotifRead=markNotifRead;
+
+  // ── Login / Register form ──
+  $("loginForm").addEventListener("submit",async e=>{
+    e.preventDefault();clearAuthMsg();
+    if(!hasConfig){enterDemo();return}
+    if(authMode==="login") await doLogin();
+    else await doRegister();
+  });
+  $("demoMember").addEventListener("click",()=>{setLoginRole("member");setAuthMode("login");enterDemo()});
+  $("demoStaff").addEventListener("click",()=>{setLoginRole("staff");setAuthMode("login");enterDemo()});
+
+  // ── App controls ──
+  $("logoutBtn").addEventListener("click",async()=>{
+    if(hasConfig) await db.auth.signOut();
+    location.reload();
+  });
+  $("reloadBtn").addEventListener("click",loadData);
+  $("reportBtn").addEventListener("click",async()=>{if(hasConfig) await loadData(); else renderReports(); toast("รายงานอัปเดตแล้ว");});
+  $("markAllReadBtn").addEventListener("click",markAllRead);
+
+  // ── Filters ──
+  ["roomSearch","roomStatus"].forEach(id=>$(id).addEventListener("input",renderRooms));
+  ["bookingSearch","bookingStatus"].forEach(id=>$(id).addEventListener("input",renderBookings));
+
+  // ── Booking auto-calc ──
+  ["roomSelect","checkIn","checkOut"].forEach(id=>$(id).addEventListener("change",previewBooking));
+  $("guests").addEventListener("change",()=>{
+    const max=Number($("guests").max)||10;
+    if(Number($("guests").value)>max){$("guests").value=max;toast(`จำนวนสูงสุด ${max} คน ตาม RoomType.MaxOccupancy`)}
+  });
+
+  // ── Payment selects ──
+  $("payReservationSelect").addEventListener("change",prefillPayAmount);
+  $("paymentSelect").addEventListener("change",updatePaymentInfoBox);
+
+  // ── booking submit ──
+  $("bookingForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const ci=$("checkIn").value,co=$("checkOut").value;
+    if(new Date(co)<=new Date(ci)){toast("Check-out ต้องมากกว่า Check-in");return}
+    if(!$("total").value){toast("กรุณาเลือกห้องและวันที่ก่อน");return}
+    try{
+      await saveReservation({MemberID:Number($("memberSelect").value),RoomID:Number($("roomSelect").value),CheckInDate:ci,CheckOutDate:co,BookingDate:today(),NumberOfGuests:Number($("guests").value),TotalPrice:Number($("total").value),Status:"pending"});
+      toast("ส่งคำขอจองสำเร็จ!");e.target.reset();await refreshAfterWrite();setActiveSection("myBookings");
+    }catch(err){console.error(err);toast("เกิดข้อผิดพลาด: "+err.message)}
+  });
+
+  // ── review submit ──
+  $("reviewForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    try{
+      const id=Number($("reviewReservation").value),st=$("reviewStatus").value;
+      await updateReservation(id,{Status:st});
+      await insertLog(id,st,$("reviewRemark").value);
+      toast("บันทึก review + ApprovalLog สำเร็จ");$("reviewRemark").value="";
+      await refreshAfterWrite();
+    }catch(err){console.error(err);toast("เกิดข้อผิดพลาด: "+err.message)}
+  });
+
+  // ── payment verify (staff) ──
+  $("paymentForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    try{
+      const st=$("paymentStatus").value;
+      await updatePayment(Number($("paymentSelect").value),{Status:st,VerifiedByStaffID:currentUser.staffId,VerifiedAt:st==="verified"?nowISO():null,Note:$("paymentNote").value||null});
+      toast("อัปเดต Payment status สำเร็จ");await refreshAfterWrite();
+    }catch(err){console.error(err);toast("เกิดข้อผิดพลาด: "+err.message)}
+  });
+
+  // ── payment submit (member) ──
+  $("paymentSubmitForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const rid=Number($("payReservationSelect").value);
+    if(!rid){toast("กรุณาเลือก Reservation");return}
+    try{
+      await savePayment({ReservationID:rid,Amount:Number($("payAmount").value),PaymentMethod:$("payMethod").value,PaymentDate:nowISO(),SlipImageURL:$("paySlipURL").value||null,Status:"pending",VerifiedByStaffID:null,VerifiedAt:null,Note:null});
+      toast("ส่งหลักฐานชำระเงินสำเร็จ รอเจ้าหน้าที่ตรวจสอบ");e.target.reset();await refreshAfterWrite();
+    }catch(err){console.error(err);toast("เกิดข้อผิดพลาด: "+err.message)}
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// Init
+// ══════════════════════════════════════════════════════════════
+if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded",async()=>{bind();await checkSession();});
+}else{
+  bind();checkSession();
+}
+</script>
+</body>
+</html>
